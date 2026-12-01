@@ -13,6 +13,7 @@ from pydtcpip.errors import (
     MoveCommitmentRejectedError,
     MoveInitiationRejectedError,
     PyDTCPIPError,
+    WakeOnLANError,
 )
 from pydtcpip.models import (
     Chapter,
@@ -37,6 +38,7 @@ from pydtcpip.models import (
 from pydtcpip.receiver import DubbingReceiver
 from pydtcpip.sinks import FileSink, Sink
 from pydtcpip.store import DeviceStore
+from pydtcpip.wol import WakeOnLANServer, load_servers, send_magic_packet
 
 
 __all__ = [
@@ -79,4 +81,8 @@ __all__ = [
     'Sink',
     'SonyExtension',
     'TimeRange',
+    'WakeOnLANError',
+    'WakeOnLANServer',
+    'load_servers',
+    'send_magic_packet',
 ]

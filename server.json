@@ -1,0 +1,56 @@
+[
+  {
+    "name": "nasne old",
+    "url": "http://192.168.1.129:58888/",
+    "profile": "nasne",
+    "mac_address": "00-1c-fc-2e-9f-09",
+    "ip_address": "192.168.1.129",
+    "manufacturer": "Sony Computer Entertainment Inc.",
+    "model": "nasne"
+  },
+  {
+    "name": "BDR - BDZ-FBT2200",
+    "url": "http://192.168.1.11:64220/description.xml",
+    "profile": "sony_bdz (unverified)",
+    "mac_address": "f8-4e-17-3f-5e-af",
+    "ip_address": "192.168.1.11",
+    "manufacturer": "Sony Corporation",
+    "model": "Sony-BDZ"
+  },
+  {
+    "name": "BDZ-AT970T",
+    "url": "http://192.168.1.5:64220/description.xml",
+    "profile": "sony_bdz (unverified)",
+    "mac_address": "54-53-ed-8d-f1-86",
+    "ip_address": "192.168.1.5",
+    "manufacturer": "Sony Corporation",
+    "model": "Sony-BDZ"
+  },
+  {
+    "name": "Plex Media Server: PAV-HMS220",
+    "url": "http://192.168.1.131:32469/DeviceDescription.xml",
+    "profile": "generic",
+    "mac_address": "00-14-fd-1a-7d-97",
+    "ip_address": "192.168.1.131",
+    "manufacturer": "Plex, Inc.",
+    "model": "Plex Media Server"
+  },
+  {
+    "name": "Twonky Server at PAV-HMS220",
+    "url": "http://192.168.1.131:9000/dev0/desc.xml",
+    "profile": "generic",
+    "mac_address": "00-14-fd-1a-7d-97",
+    "ip_address": "192.168.1.131",
+    "manufacturer": "PacketVideo",
+    "model": "TwonkyServer"
+  },
+  {
+    "name": "STR-DN1040 F94948",
+    "url": "http://192.168.1.10:8000/serverxml.xml",
+    "profile": "generic",
+    "mac_address": "d8-d4-3c-f9-49-48",
+    "ip_address": "192.168.1.10",
+    "manufacturer": "Sony Corporation",
+    "model": "STR-DN1040"
+  }
+]

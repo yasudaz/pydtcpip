@@ -4,11 +4,13 @@ import asyncio
 import json
 import logging
 import os
+import re
 import sys
 from collections.abc import Coroutine
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlparse
 
 import typer
 from pydantic import ValidationError
@@ -23,7 +25,7 @@ from rich.progress import (
     TimeElapsedColumn,
     TransferSpeedColumn,
 )
-from rich.prompt import Confirm, IntPrompt
+from rich.prompt import Confirm, IntPrompt, Prompt
 from rich.table import Table
 from rich.text import Text
 from rich.theme import Theme
@@ -80,6 +82,7 @@ from pydtcpip.operations import save_resume_state as save_move_resume_state
 from pydtcpip.receiver import DubbingReceiver
 from pydtcpip.sinks import FileSink
 from pydtcpip.store import DeviceStore
+from pydtcpip.wol import WakeOnLANError, WakeOnLANServer, get_arp_table, load_servers, save_servers, send_magic_packet
 
 
 app = typer.Typer(
@@ -740,6 +743,18 @@ def main_options(
 @app.command()
 def discover(
     timeout: Annotated[float, typer.Option(help='Seconds to wait for discovery responses and announcements')] = 3.0,
+    save: Annotated[
+        bool,
+        typer.Option('--save', '-S', help='Save discovered servers and ARP MAC addresses to server.json'),
+    ] = False,
+    output: Annotated[
+        Path | None,
+        typer.Option('--output', '-o', help='Save discovered servers to the specified JSON file'),
+    ] = None,
+    merge: Annotated[
+        bool,
+        typer.Option('--merge/--no-merge', help='Merge with existing entries when saving the server list'),
+    ] = True,
     verbose: VerboseOption = False,
 ) -> None:
     """Find and list recorders (DLNA media servers) on your home network."""
@@ -768,6 +783,41 @@ def discover(
                 server.description.location,
             )
         console.print(table)
+
+        destination = output if output is not None else (Path('server.json') if save else None)
+        if destination is not None:
+            arp_table = get_arp_table()
+            entries: list[WakeOnLANServer] = []
+            missing_mac_names: list[str] = []
+            for server in servers:
+                ip_address = urlparse(server.description.location).hostname
+                mac_address = arp_table.get(ip_address, '') if ip_address else ''
+                profile_label = (
+                    f'{server.profile.name} (unverified)' if server.profile.is_unverified else server.profile.name
+                )
+                if not mac_address:
+                    missing_mac_names.append(server.description.friendly_name)
+                entries.append(
+                    WakeOnLANServer(
+                        name=server.description.friendly_name,
+                        url=server.description.location,
+                        profile=profile_label,
+                        mac_address=mac_address,
+                        ip_address=ip_address,
+                        manufacturer=server.description.manufacturer,
+                        model=server.description.model_name,
+                    )
+                )
+            try:
+                saved = save_servers(destination, entries, merge=merge)
+            except WakeOnLANError as ex:
+                console.print(f'[red]{ex}[/red]')
+                raise typer.Exit(1) from ex
+            console.print(f'[green]Saved {len(saved)} server(s) to {destination}[/green]')
+            if missing_mac_names:
+                console.print(
+                    '[yellow]MAC address not found in ARP cache for: ' + ', '.join(missing_mac_names) + '[/yellow]'
+                )
 
     _execute(main())
 
@@ -1278,6 +1328,159 @@ def dump(
             )
 
     _execute(main())
+
+
+@app.command()
+def wakeup(
+    target: Annotated[
+        str | None,
+        typer.Argument(
+            help='Name, index, IP address, or MAC address of the server to wake up (prompts if omitted)',
+        ),
+    ] = None,
+    servers_file: Annotated[
+        Path,
+        typer.Option(
+            '--servers',
+            '-f',
+            help='Server list JSON file',
+        ),
+    ] = Path('server.json'),
+    all_servers: Annotated[
+        bool,
+        typer.Option(
+            '--all',
+            '-a',
+            help='Wake up all servers listed in the server list',
+        ),
+    ] = False,
+    mac: Annotated[
+        str | None,
+        typer.Option(
+            '--mac',
+            '-m',
+            help='Wake up a device directly by its MAC address without reading the server list',
+        ),
+    ] = None,
+    broadcast: Annotated[
+        str,
+        typer.Option(
+            '--broadcast',
+            '-b',
+            help='Broadcast IPv4 address to send the magic packet to',
+        ),
+    ] = '255.255.255.255',
+    port: Annotated[
+        int,
+        typer.Option(
+            '--port',
+            '-p',
+            help='UDP destination port for the magic packet',
+        ),
+    ] = 9,
+    verbose: VerboseOption = False,
+) -> None:
+    """Send a Wake-on-LAN magic packet to power on a server or recorder."""
+
+    _setup_logging(verbose)
+
+    if mac is not None:
+        try:
+            send_magic_packet(mac, broadcast_address=broadcast, port=port)
+            console.print(f'[green]Sent Wake-on-LAN magic packet to {mac}[/green]')
+        except ValueError as ex:
+            console.print(f'[red]{ex}[/red]')
+            raise typer.Exit(1) from ex
+        return
+
+    try:
+        servers = load_servers(servers_file)
+    except WakeOnLANError as ex:
+        console.print(f'[red]{ex}[/red]')
+        raise typer.Exit(1) from ex
+
+    if all_servers is True:
+        for s in servers:
+            send_magic_packet(s.mac_address, broadcast_address=broadcast, port=port)
+            console.print(f'[green]Sent Wake-on-LAN magic packet to {s.name} ({s.mac_address})[/green]')
+        return
+
+    selected_server: WakeOnLANServer | None = None
+    if target is not None:
+        if target.isdigit():
+            idx = int(target)
+            if 1 <= idx <= len(servers):
+                selected_server = servers[idx - 1]
+        if selected_server is None:
+            cleaned_target = re.sub(r'[^0-9a-fA-F]', '', target)
+            if len(cleaned_target) == 12:
+                for s in servers:
+                    if re.sub(r'[^0-9a-fA-F]', '', s.mac_address).lower() == cleaned_target.lower():
+                        selected_server = s
+                        break
+        if selected_server is None:
+            for s in servers:
+                if s.ip_address == target:
+                    selected_server = s
+                    break
+        if selected_server is None:
+            for s in servers:
+                if s.name.lower() == target.lower():
+                    selected_server = s
+                    break
+        if selected_server is None:
+            for s in servers:
+                if target.lower() in s.name.lower():
+                    selected_server = s
+                    break
+
+        if selected_server is None:
+            console.print(f'[red]No server matching {target!r} found in {servers_file}.[/red]')
+            raise typer.Exit(1)
+
+        send_magic_packet(selected_server.mac_address, broadcast_address=broadcast, port=port)
+        console.print(
+            f'[green]Sent Wake-on-LAN magic packet to {selected_server.name} ({selected_server.mac_address})[/green]'
+        )
+        return
+
+    if sys.stdin.isatty() is False:
+        if len(servers) == 1:
+            send_magic_packet(servers[0].mac_address, broadcast_address=broadcast, port=port)
+            console.print(
+                f'[green]Sent Wake-on-LAN magic packet to {servers[0].name} ({servers[0].mac_address})[/green]'
+            )
+            return
+        console.print('[red]Specify a server or --all when running non-interactively.[/red]')
+        raise typer.Exit(1)
+
+    table = Table(title='Wake-on-LAN Servers')
+    table.add_column('Number', justify='right')
+    table.add_column('Name')
+    table.add_column('MAC Address')
+    table.add_column('IP Address')
+    table.add_column('Profile')
+    for index, s in enumerate(servers, start=1):
+        table.add_row(
+            str(index),
+            s.name,
+            s.mac_address,
+            s.ip_address or '',
+            s.profile or '',
+        )
+    console.print(table)
+
+    choices = [str(index) for index in range(1, len(servers) + 1)] + ['all']
+    choice = Prompt.ask('Server number to wake up (or "all")', console=console, choices=choices, default='1')
+    if choice == 'all':
+        for s in servers:
+            send_magic_packet(s.mac_address, broadcast_address=broadcast, port=port)
+            console.print(f'[green]Sent Wake-on-LAN magic packet to {s.name} ({s.mac_address})[/green]')
+        return
+
+    selected = servers[int(choice) - 1]
+    send_magic_packet(selected.mac_address, broadcast_address=broadcast, port=port)
+    console.print(f'[green]Sent Wake-on-LAN magic packet to {selected.name} ({selected.mac_address})[/green]')
 
 
 if __name__ == '__main__':

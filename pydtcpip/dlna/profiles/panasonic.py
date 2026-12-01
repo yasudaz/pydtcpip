@@ -7,7 +7,7 @@ from pydtcpip.dlna.description import DeviceDescription
 from pydtcpip.dlna.profiles.base import ChapterField, CopyCountField, Profile
 from pydtcpip.dlna.profiles.generic import GENERIC
 from pydtcpip.errors import ClientNotAllowedError, PyDTCPIPError
-from pydtcpip.models import Recording, Resource, ResourceConversion
+from pydtcpip.models import Recording, Resource, ResourceConversion, ResourceVariant
 
 
 # UPnP error returned when the recorder refuses to list a protected container's children
@@ -58,6 +58,28 @@ def _read_resource_conversion(item: ET.Element, resource: ET.Element) -> Resourc
     return None
 
 
+def _read_resource_variant(resource: Resource) -> ResourceVariant | None:
+    """
+    Identify the broadcast-format main recording and separately stored mobile versions by media profile.
+    Conversion evidence is evaluated first, so a converted resource never becomes the main recording.
+
+    Args:
+        resource (Resource): Resource with its advertised media profiles
+
+    Returns:
+        ResourceVariant | None: Recording version, or None for an unclassified format
+    """
+
+    # Mobile versions advertise only the mobile video profile and may omit the conversion flag
+    if 'DTV_MVP_PN' in resource.protocol_info.parameters:
+        return ResourceVariant(kind='mobile')
+    # Recorders convert to AVC only, so an MPEG-2 broadcast stream is the stored recording
+    profile = resource.protocol_info.parameters.get('DLNA.ORG_PN', '').upper().removeprefix('DTCP_')
+    if profile == 'MPEG_TS_JP_T':
+        return ResourceVariant(kind='main')
+    return None
+
+
 def _read_resource_details(resource: Resource) -> Resource:
     """
     Retain Panasonic's advertised recording-mode name.
@@ -93,7 +115,7 @@ def _needs_listing_metadata(recording: Recording) -> bool:
 
 def _interpret_http_status(status: int, url: str, upnp_error_code: int | None) -> PyDTCPIPError | None:
     """
-    Interpret a recorder that withholds protected recordings from unauthorized clients.
+    Explain a recorder's refusal to list protected recordings.
 
     Args:
         status (int): HTTP status code
@@ -104,17 +126,31 @@ def _interpret_http_status(status: int, url: str, upnp_error_code: int | None) -
         PyDTCPIPError | None: Client authorization error when the recorder refuses the listing, otherwise None
     """
 
-    # Some recorders list structure, photos, music and tuner channels but return 720 for protected
-    # recording folders until the PC is authorized, while BrowseMetadata on the same folder still succeeds
+    # Some recorders return 720 for protected recording folders while other folders remain available
     if upnp_error_code == _CANNOT_PROCESS_REQUEST:
         return ClientNotAllowedError(
             'The recorder refused to list its protected recordings. '
-            'Enable home streaming and allow this PC in the recorder home-network settings; '
-            'some recorders list protected recordings only to a client authenticated with DTCP-IP credentials.',
+            'Check that home streaming is enabled and this PC is allowed in the recorder home-network settings.',
             http_status=status,
             upnp_error_code=upnp_error_code,
         )
     return None
+
+
+def _move_finalize_delay(description: DeviceDescription) -> float:
+    """
+    Allow time for the DMR-BRW1060 to accept finalization after receiving a recording.
+
+    Args:
+        description (DeviceDescription): Source device description
+
+    Returns:
+        float: Wait before requesting Move finalization, in seconds
+    """
+
+    if (description.model_number or description.model_name).upper() == 'DMR-BRW1060':
+        return 5.0
+    return 0.0
 
 
 PANASONIC = Profile(
@@ -137,9 +173,11 @@ PANASONIC = Profile(
     ),
     chapter_fields=(ChapterField('{urn:schemas-panasonic-com:pxn}ChapterList', 'panasonic', on_resource=True),),
     read_resource_conversion=_read_resource_conversion,
+    read_resource_variant=_read_resource_variant,
     resource_elements=(
         '{urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/}res',
         '{urn:schemas-panasonic-com:pxn}EncContentURI',
     ),
     read_resource_details=_read_resource_details,
+    move_finalize_delay=_move_finalize_delay,
 )

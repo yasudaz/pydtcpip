@@ -1,0 +1,10 @@
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Name                          ┃ Manufacturer                     ┃ Model             ┃ Profile               ┃ Device description URL                           ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ BDR - BDZ-FBT2200             │ Sony Corporation                 │ Sony-BDZ          │ sony_bdz (unverified) │ http://192.168.1.11:64220/description.xml        │
+│ ＳＯ－０４Ｅ                  │ Sony Corporation                 │ Sony-BDZ          │ sony_bdz (unverified) │ http://192.168.1.5:64220/description.xml         │
+│ nasne old                     │ Sony Computer Entertainment Inc. │ nasne             │ nasne                 │ http://192.168.1.129:58888/                      │
+│ Twonky Server at PAV-HMS220   │ PacketVideo                      │ TwonkyServer      │ generic               │ http://192.168.1.131:9000/dev0/desc.xml          │
+│ STR-DN1040 F94948             │ Sony Corporation                 │ STR-DN1040        │ generic               │ http://192.168.1.10:8000/serverxml.xml           │
+│ Plex Media Server: PAV-HMS220 │ Plex, Inc.                       │ Plex Media Server │ generic               │ http://192.168.1.131:32469/DeviceDescription.xml │
+└───────────────────────────────┴──────────────────────────────────┴───────────────────┴───────────────────────┴──────────────────────────────────────────────────┘

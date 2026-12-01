@@ -70,3 +70,7 @@ class MoveCommitmentRejectedError(DTCPError):
 
         super().__init__(message)
         self.may_be_committed = may_be_committed
+
+
+class WakeOnLANError(PyDTCPIPError):
+    """Wake-on-LAN operation or server list loading failed."""

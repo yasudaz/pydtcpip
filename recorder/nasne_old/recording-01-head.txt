@@ -1,0 +1,11 @@
+HTTP 200
+Connection: Keep-Alive
+Date: redacted
+Transfer-Encoding: chunked
+Pragma: no-cache
+Cache-Control: no-cache
+Server: Linux/2.6 UPnP/1.0 nasne/1.0
+X-AV-Server-Info: redacted
+Content-Type: application/x-dtcp1;DTCP1HOST=192.0.2.1;DTCP1PORT=57343;CONTENTFORMAT="video/vnd.dlna.mpeg-tts"
+contentFeatures.dlna.org: DLNA.ORG_PN=DTCP_AVC_TS_JP_AAC_T;DLNA.ORG_OP=10;DLNA.ORG_FLAGS=01119000000000000000000000000000;DTCP.COM_FLAGS=C0000000
+transferMode.dlna.org: Streaming

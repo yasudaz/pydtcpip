@@ -1,0 +1,9 @@
+HTTP 200
+Connection: close
+Content-Type: application/x-dtcp1;DTCP1HOST=192.0.2.1;DTCP1PORT=60080;CONTENTFORMAT="video/vnd.dlna.mpeg-tts"
+Transfer-Encoding: chunked
+contentFeatures.dlna.org: DLNA.ORG_PN=DTCP_AVC_TS_HD_60_AC3_T;DLNA.ORG_OP=10;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01110000000000000000000000000000
+Server: Linux/2.6 UPnP/1.0 Sony-BDZ/1.0
+X-AV-Server-Info: redacted
+Date: redacted
+transferMode.dlna.org: Streaming
