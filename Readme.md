@@ -1,6 +1,8 @@
 <!-- omit in toc -->
 # pydtcpip - Unofficial Python implementation of DTCP-IP with DLNA/UPnP support
 
+[English](Readme.md) | [日本語](Readme.ja.md)
+
 [![PyPI](https://img.shields.io/pypi/v/pydtcpip?color=blue)](https://pypi.org/project/pydtcpip/)
 [![Python](https://img.shields.io/pypi/pyversions/pydtcpip)](https://pypi.org/project/pydtcpip/)
 [![ci](https://github.com/tsukumijima/pydtcpip/actions/workflows/ci.yml/badge.svg)](https://github.com/tsukumijima/pydtcpip/actions/workflows/ci.yml)
@@ -60,6 +62,7 @@ pydtcpip is a foundation library for recovering broadcast recordings from aging 
 - **Streaming reception without consuming the copy count**: Data delivery with backpressure control through asynchronous callbacks, and transfer to FFplay or similar tools through standard output (`stream`)
 - **Listening for incoming dubbing transfers as a DTCP-IP-compatible NAS**: Reception of recordings and program information from TVs and recorders that have no streaming functionality and only support push dubbing started from the device's own menu (送り出しダビング) (`receive`)
 - **Diagnostic data export**: Export of protocol responses from unsupported models with identifying information and program titles masked for troubleshooting and pull requests (`dump --mask-private`)
+- **Wake-on-LAN power on**: Sending magic packets to wake up recorders and servers on the home network using a server list (`wakeup`)
 
 Transfers select the main recording in its stored quality, using `DLNA.ORG_CI` and family-specific metadata to distinguish it from converted and mobile versions. An AVC or nasne three-times recording is transferred in that recorded format; original quality does not require DR mode. Dedicated Move resources are preferred for dubbing and excluded from streaming selection, including explicit selection with `--resource`.
 
