@@ -43,7 +43,6 @@ class WakeOnLANServer(BaseModel):
     """Server entry in a server list file."""
 
     name: str = Field(description='Server display name')
-    mac_address: str = Field(description='Hardware MAC address')
     url: str | None = Field(default=None, description='Device description URL')
     profile: str | None = Field(default=None, description='DLNA profile name')
     mac_address: str = Field(default='', description='Hardware MAC address')
@@ -215,10 +214,8 @@ def send_magic_packet(
             _LOGGER.debug(f'Could not send WOL magic packet through interface {iface}: {ex}')
 
 
-def load_servers(path: Path) -> list[WakeOnLANServer]:
 def _read_server_entries(path: Path, *, require_mac: bool) -> list[WakeOnLANServer]:
     """
-    Load a list of servers from a JSON file.
     Read and parse server entries from a JSON file.
 
     Args:
@@ -226,16 +223,11 @@ def _read_server_entries(path: Path, *, require_mac: bool) -> list[WakeOnLANServ
         require_mac (bool): Skip entries without a MAC address when True
 
     Returns:
-        list[WakeOnLANServer]: Parsed list of server entries
         list[WakeOnLANServer]: Parsed server entries
 
     Raises:
-        WakeOnLANError: If the file does not exist, is invalid JSON, or lacks required fields
         WakeOnLANError: If the file cannot be read or has an unexpected format
     """
-
-    if path.is_file() is False:
-        raise WakeOnLANError(f'Server list file not found: {path}')
 
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
@@ -263,7 +255,6 @@ def _read_server_entries(path: Path, *, require_mac: bool) -> list[WakeOnLANServ
             continue
         name = str(item.get('name') or item.get('server_name') or 'Unnamed server')
         mac = str(item.get('mac_address') or item.get('mac') or item.get('physical_address') or '')
-        if not mac:
         if require_mac and not mac:
             continue
         servers.append(
@@ -272,7 +263,6 @@ def _read_server_entries(path: Path, *, require_mac: bool) -> list[WakeOnLANServ
                 mac_address=mac,
                 url=str(item['url']) if item.get('url') else None,
                 profile=str(item['profile']) if item.get('profile') else None,
-                ip_address=str(item['ip_address'] or item.get('ip'))
                 ip_address=str(item.get('ip_address') or item.get('ip'))
                 if (item.get('ip_address') or item.get('ip'))
                 else None,
